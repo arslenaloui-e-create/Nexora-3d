@@ -1,71 +1,53 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-
-type Theme = "dark" | "light";
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Moon, Sun } from 'lucide-react';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const { theme, toggleTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("nexora-theme") as Theme | null;
-
-    if (saved === "light" || saved === "dark") {
-      setTheme(saved);
-      document.documentElement.dataset.theme = saved;
-    } else {
-      const prefersLight = window.matchMedia(
-        "(prefers-color-scheme: light)"
-      ).matches;
-
-      const initialTheme: Theme = prefersLight ? "light" : "dark";
-
-      setTheme(initialTheme);
-      document.documentElement.dataset.theme = initialTheme;
-    }
-
     setMounted(true);
   }, []);
 
-  function toggleTheme() {
-    const nextTheme: Theme = theme === "dark" ? "light" : "dark";
-
-    setTheme(nextTheme);
-    localStorage.setItem("nexora-theme", nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-  }
-
-  if (!mounted) {
-    return (
-      <button
-        type="button"
-        className="theme-toggle"
-        aria-label="Changer de thème"
-        title="Changer de thème"
-      >
-        ◐
-      </button>
-    );
-  }
+  const isLight = mounted && theme === 'light';
 
   return (
-    <button
+    <motion.button
       type="button"
-      className="theme-toggle"
       onClick={toggleTheme}
-      aria-label={
-        theme === "dark"
-          ? "Activer le mode clair"
-          : "Activer le mode sombre"
-      }
-      title={
-        theme === "dark"
-          ? "Activer le mode clair"
-          : "Activer le mode sombre"
-      }
+      className="relative w-10 h-10 rounded-xl flex items-center justify-center border border-nexora-border bg-nexora-card/80 text-nexora-muted hover:text-nexora-primary hover:border-nexora-primary/50 transition-colors"
+      aria-label={isLight ? 'Passer en mode sombre' : 'Passer en mode clair'}
+      title={isLight ? 'Mode sombre' : 'Mode clair'}
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.95 }}
     >
-      {theme === "dark" ? "☀" : "☾"}
-    </button>
+      <AnimatePresence mode="wait" initial={false}>
+        {isLight ? (
+          <motion.div
+            key="moon"
+            initial={{ rotate: -90, opacity: 0 }}
+            animate={{ rotate: 0, opacity: 1 }}
+            exit={{ rotate: 90, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Moon size={18} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="sun"
+            initial={{ rotate: 90, opacity: 0 }}
+            animate={{ rotate: 0, opacity: 1 }}
+            exit={{ rotate: -90, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Sun size={18} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.button>
   );
 }

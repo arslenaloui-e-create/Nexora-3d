@@ -22,6 +22,7 @@ export const contactSchema = z.object({
   email: z.email('Adresse email invalide.'),
   phone: optionalText(30),
   subject: z.string().trim().min(2, 'Indiquez un sujet.').max(160),
+  budget: optionalText(80),
   message: z.string().trim().min(10, 'Le message doit faire au moins 10 caractères.').max(5000),
   website: z.string().max(0).optional().or(z.literal('')),
 });

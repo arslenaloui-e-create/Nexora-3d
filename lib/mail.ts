@@ -1,15 +1,9 @@
-const GMAIL_API =
+﻿const GMAIL_API =
   'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
-
+const RESEND_API_URL = 'https://api.resend.com/emails';
 const REQUEST_TIMEOUT_MS = 10_000;
-
-export type MailResult = {
-  ok: boolean;
-  provider: 'resend' | 'gmail' | 'none';
-  status: 'accepted' | 'failed' | 'not_configured';
-};
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -53,7 +47,8 @@ function createRawEmail(
   subject: string,
   html: string,
 ): string {
-  const encodedSubject = `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`;
+  const encodedSubject =
+    `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`;
 
   const message = [
     `From: NEXORA 3D <${from}>`,
@@ -96,7 +91,14 @@ async function getAccessToken(): Promise<string> {
 
   const data = await response.json().catch(() => ({}));
 
-  if (!response.ok || typeof data.access_token !== 'string') {
+  if (
+    !response.ok ||
+    typeof data.access_token !== 'string'
+  ) {
+    console.error('GMAIL_AUTH_FAILED', {
+      statusCode: response.status,
+    });
+
     throw new Error('Gmail authentication failed');
   }
 
@@ -107,58 +109,42 @@ async function sendWithResend(
   to: string,
   subject: string,
   html: string,
-): Promise<MailResult> {
-  const apiKey = requiredEnv('RESEND_API_KEY');
-  const from = requiredEnv('EMAIL_FROM');
-
-  const response = await fetchWithTimeout(
-    'https://api.resend.com/emails',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject,
-        html,
-      }),
+): Promise<boolean> {
+  const response = await fetchWithTimeout(RESEND_API_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${requiredEnv('RESEND_API_KEY')}`,
+      'Content-Type': 'application/json',
     },
-  );
+    body: JSON.stringify({
+      from: requiredEnv('EMAIL_FROM'),
+      to: [to],
+      subject,
+      html,
+    }),
+  });
 
   if (!response.ok) {
-    // Ne pas journaliser le corps de réponse du fournisseur.
     console.error('EMAIL_PROVIDER_REJECTED', {
       provider: 'resend',
       statusCode: response.status,
     });
 
-    return {
-      ok: false,
-      provider: 'resend',
-      status: 'failed',
-    };
+    return false;
   }
 
-  // HTTP 2xx signifie accepté par le fournisseur, pas nécessairement livré.
   console.info('EMAIL_PROVIDER_ACCEPTED', {
     provider: 'resend',
   });
 
-  return {
-    ok: true,
-    provider: 'resend',
-    status: 'accepted',
-  };
+  return true;
 }
 
 async function sendWithGmail(
   to: string,
   subject: string,
   html: string,
-): Promise<MailResult> {
+): Promise<boolean> {
   const from = requiredEnv('GMAIL_USER');
   const accessToken = await getAccessToken();
 
@@ -179,22 +165,14 @@ async function sendWithGmail(
       statusCode: response.status,
     });
 
-    return {
-      ok: false,
-      provider: 'gmail',
-      status: 'failed',
-    };
+    return false;
   }
 
   console.info('EMAIL_PROVIDER_ACCEPTED', {
     provider: 'gmail',
   });
 
-  return {
-    ok: true,
-    provider: 'gmail',
-    status: 'accepted',
-  };
+  return true;
 }
 
 export async function sendMail(
@@ -210,13 +188,10 @@ export async function sendMail(
     return false;
   }
 
-  if (process.env.RESEND_API_KEY) {
+  if (process.env.RESEND_API_KEY?.trim()) {
     try {
-      const result = await sendWithResend(to, subject, html);
-      return result.ok;
+      return await sendWithResend(to, subject, html);
     } catch {
-      // Pas de bascule automatique vers Gmail :
-      // une erreur réseau peut survenir après acceptation par Resend.
       console.error('EMAIL_SEND_FAILED', {
         provider: 'resend',
         reason: 'request_failed',
@@ -235,8 +210,7 @@ export async function sendMail(
 
   if (gmailConfigured) {
     try {
-      const result = await sendWithGmail(to, subject, html);
-      return result.ok;
+      return await sendWithGmail(to, subject, html);
     } catch {
       console.error('EMAIL_SEND_FAILED', {
         provider: 'gmail',

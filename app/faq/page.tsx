@@ -5,7 +5,9 @@ import { db } from '@/lib/db';
 export const metadata: Metadata = { title: 'Questions fréquentes', description: 'Fichiers acceptés, devis, délais et suivi de projet chez Nexora 3D.' };
 
 export default async function FAQ() {
-  const rows = await db.fAQ.findMany({ where: { visible: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
+  const rows = await db.fAQ
+    .findMany({ where: { visible: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] })
+    .catch(() => []);
   const groups = new Map<string, typeof rows>();
   for (const r of rows) groups.set(r.category || 'Général', [...(groups.get(r.category || 'Général') || []), r]);
 

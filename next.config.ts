@@ -10,6 +10,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  reactStrictMode: true,
   // Évite que Next prenne un dossier parent pour racine quand un autre package-lock.json traîne au-dessus.
   outputFileTracingRoot: path.join(__dirname),
   async headers() {

@@ -1,27 +1,24 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { LogOut } from 'lucide-react';
 
 export default function LogoutButton() {
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-
-  async function logout() {
-    if (loading) return;
-    setLoading(true);
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      // Même si l'appel échoue, on quitte l'espace : le cookie expiré ne donne plus accès.
-      router.replace('/auth/login');
-      router.refresh();
-    }
-  }
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/';
+  };
 
   return (
-    <div className="logout">
-      <button type="button" className="btn btn-quiet btn-sm" onClick={logout} disabled={loading}>{loading ? 'Déconnexion…' : 'Se déconnecter'}</button>
-    </div>
+    <motion.button
+      type="button"
+      onClick={handleLogout}
+      className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--nexora-muted)] hover:text-red-400 hover:bg-red-500/10 transition-all duration-200"
+      whileHover={{ x: 2 }}
+      whileTap={{ scale: 0.98 }}
+    >
+      <LogOut size={18} />
+      <span>Déconnexion</span>
+    </motion.button>
   );
 }
