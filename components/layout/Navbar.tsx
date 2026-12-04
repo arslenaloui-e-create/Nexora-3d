@@ -30,12 +30,11 @@ export default function Navbar({ role, logoPath }: NavbarProps) {
   const { theme, toggleTheme } = useTheme();
   const { scrollY } = useScroll();
 
-  const isDashboardOrAdmin = pathname?.startsWith('/dashboard') || pathname?.startsWith('/admin');
-  if (isDashboardOrAdmin) return null;
-
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  const isDashboardOrAdmin = pathname?.startsWith('/dashboard') || pathname?.startsWith('/admin');
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     setScrolled(latest > 20);
@@ -88,6 +87,8 @@ export default function Navbar({ role, logoPath }: NavbarProps) {
     if (href.startsWith('#')) return false;
     return pathname === href || Boolean(pathname?.startsWith(`${href}/`));
   };
+
+  if (isDashboardOrAdmin) return null;
 
   return (
     <>
