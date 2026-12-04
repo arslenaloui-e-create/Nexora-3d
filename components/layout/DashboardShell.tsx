@@ -21,6 +21,7 @@ import {
   ChevronRight,
   Menu,
   X,
+  Home,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -174,6 +175,24 @@ export default function DashboardShell({
               </motion.div>
             );
           })}
+
+          {/* Return to website link */}
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: navItems.length * 0.03, duration: 0.3 }}
+          >
+            <Link
+              href="/"
+              className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 text-[#00A9FF] hover:bg-[#00A9FF]/10 hover:border-[#00A9FF]/20 border border-[#00A9FF]/20"
+            >
+              <span className="transition-colors duration-200 text-[#00A9FF] group-hover:text-[#20C4FF]">
+                <Home size={18} />
+              </span>
+              <span className="flex-1">Retour au site</span>
+              <ChevronRight size={14} className="text-[var(--nexora-muted)] group-hover:text-[#00A9FF] transition-colors" />
+            </Link>
+          </motion.div>
         </nav>
 
         {/* Footer */}
