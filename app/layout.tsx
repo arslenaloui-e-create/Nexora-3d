@@ -11,6 +11,7 @@ import { CustomCursor } from '@/components/ui/CustomCursor';
 import { LoadingScreen } from '@/components/animations/LoadingScreen';
 import { PageTransition } from '@/components/animations/PageTransition';
 import GridBackground from '@/components/sections/GridBackground';
+import { Analytics } from "@vercel/analytics/next"
 
 const rawBase = process.env.APP_URL || 'http://localhost:3000';
 const base = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`;
